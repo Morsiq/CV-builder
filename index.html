@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CV Builder PRO</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+*{box-sizing:border-box;}
+
+body{
+margin:0;
+font-family:Arial;
+background:#cbd5e1;
+display:flex;
+gap:10px;
+padding:10px;
+height:100vh;
+overflow:hidden;
+}
+
+.panel{
+width:28%;
+height:100%;
+overflow:auto;
+background:#0f172a;
+color:white;
+padding:16px;
+border-radius:14px;
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin:5px 0;
+border:none;
+border-radius:8px;
+background:#111827;
+color:white;
+}
+
+button{
+width:100%;
+padding:10px;
+margin-top:6px;
+border:none;
+border-radius:8px;
+background:#334155;
+color:white;
+cursor:pointer;
+font-weight:600;
+}
+
+.small{
+font-size:11px;
+padding:4px;
+background:#dc2626;
+margin-top:4px;
+}
+
+.cv-wrap{
+width:72%;
+display:flex;
+justify-content:center;
+align-items:center;
+background:#e2e8f0;
+padding:10px;
+border-radius:12px;
+}
+
+.cv{
+width:210mm;
+height:297mm;
+background:white;
+display:grid;
+grid-template-columns:1fr 2.2fr;
+transform:scale(0.78);
+box-shadow:0 20px 60px rgba(0,0,0,0.25);
+}
+
+.left{background:#111827;color:white;padding:30px;}
+.right{padding:40px;}
+
+.photo{width:100px;height:100px;border-radius:10px;object-fit:cover;}
+
+.item{font-size:12px;padding:6px 0;border-bottom:1px solid #eee;}
+.section{font-size:10px;color:#9ca3af;text-transform:uppercase;margin-top:18px;}
+
+.big-title{
+font-size:22px;
+font-weight:800;
+color:#111827;
+margin-top:15px;
+}
+
+.big-item{
+font-size:14px;
+padding:8px 0;
+border-bottom:1px solid #e5e7eb;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="panel">
+
+<h2>CV Builder</h2>
+
+<p>📷 Zdjęcie</p>
+<input type="file" id="photo">
+
+<input id="name" placeholder="Imię i nazwisko" oninput="updateCV()">
+<input id="email" placeholder="Email" oninput="updateCV()">
+<input id="phone" placeholder="Telefon" oninput="updateCV()">
+<input id="address" placeholder="Adres" oninput="updateCV()">
+<input id="zip" placeholder="Kod pocztowy" oninput="updateCV()">
+<input id="birth" placeholder="Data urodzenia" oninput="updateCV()">
+
+<hr>
+
+<h3>Szkoła</h3>
+<input id="school" placeholder="Nazwa szkoły ">
+<input id="schoolFrom" placeholder="Data rozpoczęcia ">
+<input id="schoolTo" placeholder="Data zakończenia ">
+<button onclick="addSchool()">Dodaj szkołę</button>
+<div id="schoolList"></div>
+
+<hr>
+
+<h3>Doświadczenie</h3>
+<input id="jobTitle" placeholder="Stanowisko">
+<input id="jobCompany"placeholder="Nazwa Firmy">
+<input id="jobFrom" placeholder="Data rozpoczęcia pracy">
+<input id="jobTo" placeholder="Data zakończenia pracy">
+<button onclick="addJob()">Dodaj doświadczenie</button>
+<div id="jobList"></div>
+
+<hr>
+
+<h3>Języki</h3>
+<input id="lang" placeholder="NP: Angielski B2 ">
+<button onclick="addLang()">Dodaj język</button>
+<div id="langList"></div>
+
+<hr>
+
+<h3>Umiejętności </h3>
+<select id="skill"></select>
+<button onclick="addSkill()">Dodaj</button>
+<div id="skillList"></div>
+
+<hr>
+
+<h3>Atuty </h3>
+<select id="trait"></select>
+<button onclick="addTrait()">Dodaj</button>
+<div id="traitList"></div>
+
+<hr>
+
+<h3>Certyfikaty</h3>
+<input id="cert">
+<button onclick="addCert()">Dodaj</button>
+<div id="certList"></div>
+
+<button onclick="downloadPDF()">PDF</button>
+
+</div>
+
+<div class="cv-wrap">
+<div class="cv" id="cv">
+
+<div class="left">
+<img id="cvPhoto" class="photo">
+
+<div class="section">Kontakt</div>
+<div id="cvContact"></div>
+
+<div class="section">Języki</div>
+<div id="cvLang"></div>
+
+<div class="section">Umiejętności</div>
+<div id="cvSkills"></div>
+
+<div class="section">Atuty</div>
+<div id="cvTraits"></div>
+
+<div class="section">Certyfikaty</div>
+<div id="cvCert"></div>
+
+</div>
+
+<div class="right">
+
+<div class="big-title">Imię i nazwisko</div>
+<div class="big-item" id="cvName"></div>
+
+<div class="big-title">Szkoła</div>
+<div id="cvSchool" class="big-item"></div>
+
+<div class="big-title">Doświadczenie</div>
+<div id="cvJob" class="big-item"></div>
+
+</div>
+
+</div>
+</div>
+
+<script>
+
+let schools=[],jobs=[],langs=[],skills=[],traits=[],certs=[];
+
+/* 100 UMIEJĘTNOŚCI */
+const skillList=[
+"Obsługa klienta","Sprzedaż","Marketing","SEO","Social Media","Copywriting",
+"IT Support","Programowanie","HTML","CSS","JavaScript","Python","React","Node.js",
+"Excel","Word","PowerPoint","Finanse","Księgowość","Logistyka","Transport",
+"Magazyn","Produkcja","Budownictwo","Elektryka","Hydraulika","Mechanika",
+"Motoryzacja","Gastronomia","Hotelarstwo","Sprzątanie","Ochrona","Rolnictwo",
+"Opieka","Pielęgniarstwo","Medycyna","Fryzjerstwo","Kosmetologia","Grafika",
+"UX/UI","Analiza danych","AI","Cybersecurity","Sieci IT","Zarządzanie","HR",
+"Rekrutacja","Prawo","Administracja","E-commerce","Dropshipping","Amazon",
+"Allegro","Praca fizyczna","Praca biurowa","Praca zdalna","Praca zespołowa",
+"Komunikacja","Negocjacje","Leadership","Organizacja","Planowanie",
+"Multitasking","Rozwiązywanie problemów","Szybkie uczenie","Praca pod presją",
+"Kreatywność","Samodzielność","Odpowiedzialność","Dokładność","Punktualność",
+"Elastyczność","Obsługa maszyn","Naprawy","Techniczne myślenie","Strategia",
+"Analiza","Customer Support","Warehouse","Office work","AI tools","Excel advanced"
+];
+
+/* 100 ATUTÓW */
+const traitList=[
+"Odpowiedzialność","Sumienność","Dokładność","Punktualność","Kreatywność",
+"Komunikatywność","Praca zespołowa","Samodzielność","Ambicja","Motywacja",
+"Zaangażowanie","Organizacja","Odporność na stres","Szybkie uczenie",
+"Elastyczność","Przywództwo","Inicjatywa","Analiza","Logiczne myślenie",
+"Rozwiązywanie problemów","Skupienie","Wytrwałość","Samodyscyplina","Empatia",
+"Uczciwość","Lojalność","Szybkość działania","Precyzja","Koncentracja",
+"Multitasking","Techniczne myślenie","Strategiczne myślenie","Decyzyjność",
+"Elokwencja","Networking","Kultura pracy","Cierpliwość","Odporność psychiczna",
+"Zarządzanie czasem","Planowanie","Organizacja pracy","Dyscyplina","Adaptacja",
+"Otwartość","Krytyczne myślenie","Samokontrola","Skuteczność","Zaangażowanie",
+"Solidność","Uważność","Spokój","Zorientowanie na cel","Praca pod presją"
+];
+
+/* INIT */
+skillList.forEach(x=>{
+let o=document.createElement("option");
+o.textContent=x;
+skill.appendChild(o);
+});
+
+traitList.forEach(x=>{
+let o=document.createElement("option");
+o.textContent=x;
+trait.appendChild(o);
+});
+
+/* UPDATE */
+function updateCV(){
+
+document.getElementById("cvContact").innerHTML =
+"📧 " + document.getElementById("email").value + "<br>" +
+"📞 " + document.getElementById("phone").value + "<br>" +
+"🏠 " + document.getElementById("address").value + "<br>" +
+"📮 " + document.getElementById("zip").value + "<br>" +
+"🎂 " + document.getElementById("birth").value;
+
+document.getElementById("cvName").innerText =
+document.getElementById("name").value;
+}
+
+/* PHOTO */
+photo.onchange=e=>{
+const f=e.target.files[0];
+if(!f)return;
+const r=new FileReader();
+r.onload=e=>cvPhoto.src=e.target.result;
+r.readAsDataURL(f);
+};
+
+/* ADD */
+function addSchool(){
+schools.push(`${school.value} (${schoolFrom.value}-${schoolTo.value})`);
+render();
+}
+
+function addJob(){
+jobs.push(`${jobTitle.value} - ${jobCompany.value} (${jobFrom.value}-${jobTo.value})`);
+render();
+}
+
+function addLang(){
+langs.push(lang.value);
+render();
+}
+
+function addSkill(){
+skills.push(skill.value);
+render();
+}
+
+function addTrait(){
+traits.push(trait.value);
+render();
+}
+
+function addCert(){
+certs.push(cert.value);
+render();
+}
+
+function del(arr,i){
+arr.splice(i,1);
+render();
+}
+
+/* RENDER */
+function render(){
+
+cvSchool.innerHTML=schools.map((x,i)=>
+`<div class="item">${x}<button class="small" onclick="del(schools,${i})">Usuń</button></div>`).join("");
+
+cvJob.innerHTML=jobs.map((x,i)=>
+`<div class="item">${x}<button class="small" onclick="del(jobs,${i})">Usuń</button></div>`).join("");
+
+cvLang.innerHTML=langs.map((x,i)=>
+`<div class="item">${x}<button class="small" onclick="del(langs,${i})">Usuń</button></div>`).join("");
+
+cvSkills.innerHTML=skills.map((x,i)=>
+`<div class="item">${x}<button class="small" onclick="del(skills,${i})">Usuń</button></div>`).join("");
+
+cvTraits.innerHTML=traits.map((x,i)=>
+`<div class="item">${x}<button class="small" onclick="del(traits,${i})">Usuń</button></div>`).join("");
+
+cvCert.innerHTML=certs.map((x,i)=>
+`<div class="item">${x}<button class="small" onclick="del(certs,${i})">Usuń</button></div>`).join("");
+
+}
+
+/* PDF */
+function downloadPDF(){
+html2pdf().from(cv).save("CV.pdf");
+}
+
+</script>
+
+</body>
+</html>
